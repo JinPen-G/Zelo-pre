@@ -1,10 +1,20 @@
-import { useRef, useState } from 'react';
-import { Eye, Maximize2, ZoomIn, Scan } from 'lucide-react';
+import {
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type WheelEvent as ReactWheelEvent,
+} from 'react';
+import { Eye, Maximize2, Minus, Plus, Scan, ZoomIn } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { siteMotionTokens } from '@preview/ui';
 import type { ProjectDiagramGuideId } from '../../../../../packages/platform-contracts/src/project-guides';
 import { MarkdownReader } from '@/features/docs/MarkdownReader';
 import { FullscreenPreview, type PreviewBounds } from './FullscreenPreview';
+import { parseArchitectureDiagram } from './architecture-diagram-parser';
+import { parseMermaidMindMap } from './mind-map-parser';
+import { ProjectArchitectureDiagram } from './ProjectArchitectureDiagram';
+import { ProjectMindMap } from './ProjectMindMap';
 import { useShowcaseText } from './showcase-locale';
 import './project-diagram-preview.css';
 
@@ -14,13 +24,149 @@ type DiagramViews = {
   onViewChange?: (id: ProjectDiagramGuideId) => void;
 };
 
+const IMG_MIN_SCALE = 0.7;
+const IMG_MAX_SCALE = 2.4;
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value));
+}
+
+function DiagramImageStage({
+  imageUrl,
+  title,
+  initialScale,
+  onZoomedChange,
+}: {
+  imageUrl: string;
+  title: string;
+  initialScale: number;
+  onZoomedChange: (next: boolean) => void;
+}) {
+  const text = useShowcaseText();
+  const [scale, setScale] = useState(initialScale);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [dragging, setDragging] = useState(false);
+  const dragRef = useRef<{ startX: number; startY: number; originX: number; originY: number } | null>(null);
+
+  const resetView = () => {
+    setScale(1);
+    setOffset({ x: 0, y: 0 });
+    onZoomedChange(false);
+  };
+
+  const stepZoom = (delta: number) => {
+    setScale((prev) => {
+      const next = clamp(Number((prev + delta).toFixed(2)), IMG_MIN_SCALE, IMG_MAX_SCALE);
+      if (next <= 1) setOffset({ x: 0, y: 0 });
+      return next;
+    });
+  };
+
+  const handleWheel = (event: ReactWheelEvent<HTMLDivElement>) => {
+    if (!event.ctrlKey && !event.metaKey) return;
+    event.preventDefault();
+    stepZoom(event.deltaY < 0 ? 0.18 : -0.18);
+  };
+
+  const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0 || scale <= 1) return;
+    if ((event.target as HTMLElement).closest('button')) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setDragging(true);
+    dragRef.current = {
+      startX: event.clientX,
+      startY: event.clientY,
+      originX: offset.x,
+      originY: offset.y,
+    };
+  };
+
+  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!dragRef.current) return;
+    setOffset({
+      x: Math.round(dragRef.current.originX + (event.clientX - dragRef.current.startX)),
+      y: Math.round(dragRef.current.originY + (event.clientY - dragRef.current.startY)),
+    });
+  };
+
+  const endDrag = () => {
+    dragRef.current = null;
+    setDragging(false);
+  };
+
+  return (
+    <div
+      className="diagram-stage diagram-image-stage"
+      data-pannable={scale > 1 || undefined}
+      data-dragging={dragging || undefined}
+    >
+      <div
+        className="diagram-viewport diagram-image-viewport"
+        onWheel={handleWheel}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onDoubleClick={() => {
+          if (scale > 1.05) resetView();
+          else setScale(1.55);
+        }}
+      >
+        <div
+          className="project-diagram-image"
+          style={{
+            transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale})`,
+          }}
+        >
+          <img src={imageUrl} alt={title} draggable={false} />
+        </div>
+      </div>
+
+      <div className="diagram-controls" role="toolbar" aria-label={text('画布缩放控制')}>
+        <button
+          type="button"
+          className="diagram-control-btn"
+          aria-label={text('缩小')}
+          title={text('缩小')}
+          disabled={scale <= IMG_MIN_SCALE}
+          onClick={() => stepZoom(-0.2)}
+        >
+          <Minus size={14} aria-hidden="true" />
+        </button>
+        <button type="button" className="diagram-control-zoom" title={text('适应窗口')} onClick={resetView}>
+          {Math.round(scale * 100)}%
+        </button>
+        <button
+          type="button"
+          className="diagram-control-btn"
+          aria-label={text('放大')}
+          title={text('放大')}
+          disabled={scale >= IMG_MAX_SCALE}
+          onClick={() => stepZoom(0.2)}
+        >
+          <Plus size={14} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="diagram-control-btn"
+          aria-label={text('适应窗口')}
+          title={text('适应窗口')}
+          onClick={resetView}
+        >
+          <Scan size={14} aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /** Keep view navigation available even when the selected guide has no preview. */
 export function ProjectDiagramTabs({ views, activeView, onViewChange }: DiagramViews) {
   const text = useShowcaseText();
   const reduced = useReducedMotion();
   return (
     <div
-      className="docs_viewTabs__swfjS"
+      className="docs_viewTabs__swfjS diagram-view-tabs"
       role="tablist"
       aria-label={text('架构视图')}
       onKeyDown={(event) => {
@@ -83,6 +229,15 @@ export function ProjectDiagramPreview({
   const [bounds, setBounds] = useState<PreviewBounds | null>(null);
   const [zoomed, setZoomed] = useState(false);
 
+  const architectureDiagram = useMemo(
+    () => ('source' in preview ? parseArchitectureDiagram(preview.source) : null),
+    [preview],
+  );
+  const mindMap = useMemo(
+    () => ('source' in preview && !architectureDiagram ? parseMermaidMindMap(preview.source) : null),
+    [architectureDiagram, preview],
+  );
+
   function openFullscreen() {
     const element = diagram.current;
     if (!element) return;
@@ -92,7 +247,7 @@ export function ProjectDiagramPreview({
       left,
       width,
       height,
-      borderRadius: Number.parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0,
+      borderRadius: Number.parseFloat(getComputedStyle(element).borderTopLeftRadius) || 14,
     });
     setExpanded(true);
   }
@@ -126,7 +281,7 @@ export function ProjectDiagramPreview({
         <div
           ref={diagram}
           id="diagram-panel"
-          className="project-diagram-preview"
+          className={`project-diagram-preview${architectureDiagram ? ' is-architecture' : mindMap ? ' is-mindmap' : 'imageUrl' in preview ? ' is-image' : ' is-mermaid'}`}
           data-zoomed={zoomed || undefined}
           role={activeView ? 'tabpanel' : 'region'}
           aria-label={activeView ? undefined : title}
@@ -135,11 +290,21 @@ export function ProjectDiagramPreview({
           data-preserve-language
         >
           {'imageUrl' in preview ? (
-            <div className="project-diagram-image">
-              <img src={preview.imageUrl} alt={title} />
-            </div>
+            <DiagramImageStage
+              key={`${preview.imageUrl}:${zoomed ? 'zoomed' : 'fit'}`}
+              imageUrl={preview.imageUrl}
+              title={title}
+              initialScale={zoomed ? 1.55 : 1}
+              onZoomedChange={setZoomed}
+            />
+          ) : architectureDiagram ? (
+            <ProjectArchitectureDiagram data={architectureDiagram} expanded={expanded} />
+          ) : mindMap ? (
+            <ProjectMindMap data={mindMap} expanded={expanded} />
           ) : (
-            <MarkdownReader source={preview.source} loading={false} layout="site" />
+            <div className="project-diagram-mermaid-fallback">
+              <MarkdownReader source={preview.source} loading={false} layout="site" />
+            </div>
           )}
         </div>
       </div>

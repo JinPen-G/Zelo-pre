@@ -71,7 +71,7 @@ export function SiteDocumentation({
     if (!element.isConnected) document.head.append(element);
   }, [title, catalog?.projectName, text]);
   const diagramSource = diagram
-    ? guide?.markdown.match(/^```mermaid\r?\n[\s\S]+?\r?\n```(?=\r?\n|$)/)?.[0]
+    ? guide?.markdown.match(/^```(?:mermaid|architecture-diagram)\r?\n[\s\S]+?\r?\n```(?=\r?\n|$)/)?.[0]
     : undefined;
   const diagramImage =
     diagram && guide && 'previewImage' in guide && guide.previewImage && catalog?.contentRevision
@@ -198,16 +198,20 @@ export function SiteDocumentation({
               </div>
             ) : (
               <>
-                {diagram && (diagramImage || diagramSource) ? (
+                {diagram && (diagramSource || diagramImage) ? (
                   <ProjectDiagramPreview
                     title={`${text(title)} · ${text(diagramTabTitles[diagram])}`}
-                    {...(diagramImage ? { imageUrl: diagramImage } : { source: diagramSource! })}
+                    {...(diagramSource ? { source: diagramSource } : { imageUrl: diagramImage! })}
                     activeView={diagram}
                     views={diagramViews}
                     onViewChange={changeDiagram}
                   />
                 ) : null}
-                <div className="library-docs_body__P7yx7" data-preserve-language>
+                <div
+                  className="library-docs_body__P7yx7"
+                  data-guide-kind={diagram ? 'diagram' : undefined}
+                  data-preserve-language
+                >
                   <GuideBody
                     source={
                       diagramSource ? guide.markdown.slice(diagramSource.length).trimStart() : guide.markdown

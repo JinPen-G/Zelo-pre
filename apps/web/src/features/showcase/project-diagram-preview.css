@@ -1,13 +1,7 @@
+/* Diagram & Mind Map Stage — calibrated to Zelo's calm light/dark token system. */
+
 .library-sidebar_row__aE5SY[data-project-diagram] .library-sidebar_label__EP9jR {
   padding-inline-start: 14px;
-}
-
-.project-diagram-preview {
-  overflow: auto;
-  padding: 16px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius, 12px);
-  background: #fff;
 }
 
 #diagram-preview .requirement-graph-preview-label {
@@ -29,58 +23,1167 @@
   content: '';
 }
 
-.project-diagram-preview .markdown-body {
-  margin: 0;
-  padding: 0;
+.project-diagram-preview {
+  --diagram-canvas-bg: color-mix(in srgb, var(--surface-muted) 68%, var(--background));
+  --diagram-dot: color-mix(in srgb, var(--foreground) 9%, transparent);
+  --diagram-board-bg: var(--surface);
+  --diagram-board-border: var(--border-subtle);
+
+  /* Semantic mind-map tones (light defaults) */
+  --mm-control-bg: #fbf5e8;
+  --mm-control-border: #e1cda5;
+  --mm-control-dot: #b47418;
+  --mm-control-line: #ccb07b;
+
+  --mm-platform-bg: #f2f6fc;
+  --mm-platform-border: #c9d7ec;
+  --mm-platform-dot: #3668cf;
+  --mm-platform-line: #9eb4d6;
+
+  --mm-business-bg: #eff7f3;
+  --mm-business-border: #bddcc9;
+  --mm-business-dot: #19825d;
+  --mm-business-line: #8cbda5;
+
+  --mm-planned-bg: #faf7f0;
+  --mm-planned-border: #d2c19c;
+  --mm-planned-dot: #9e7b38;
+  --mm-planned-line: #c2b18d;
+
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background-color: var(--diagram-canvas-bg);
+  background-image: radial-gradient(var(--diagram-dot) 1px, transparent 1px);
+  background-size: 18px 18px;
 }
 
-.project-diagram-preview .mermaid-diagram {
-  min-width: 0;
-  text-align: center;
+.preview-showcase[data-theme='dark'] .project-diagram-preview {
+  --diagram-canvas-bg: color-mix(in srgb, var(--surface) 76%, var(--background));
+  --diagram-dot: color-mix(in srgb, var(--foreground) 11%, transparent);
+  --diagram-board-bg: #15171a;
+  --diagram-board-border: color-mix(in srgb, var(--foreground) 12%, transparent);
+
+  --mm-control-bg: #221d14;
+  --mm-control-border: #4c3d22;
+  --mm-control-dot: #e2aa4f;
+  --mm-control-line: #81673c;
+
+  --mm-platform-bg: #151c28;
+  --mm-platform-border: #2c3c57;
+  --mm-platform-dot: #7aa2f7;
+  --mm-platform-line: #49608a;
+
+  --mm-business-bg: #12201a;
+  --mm-business-border: #244537;
+  --mm-business-dot: #4bc296;
+  --mm-business-line: #3b6b58;
+
+  --mm-planned-bg: #1f1c16;
+  --mm-planned-border: #524833;
+  --mm-planned-dot: #ceb274;
+  --mm-planned-line: #73674b;
+}
+
+.project-diagram-preview:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Shared interactive stage */
+.diagram-stage {
+  position: relative;
+  width: 100%;
+  height: clamp(480px, 64vh, 620px);
+  user-select: none;
+}
+
+.diagram-viewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.mindmap-stage .diagram-viewport,
+.arch-stage .diagram-viewport,
+.diagram-image-stage[data-pannable] .diagram-viewport {
+  cursor: grab;
+  touch-action: none;
+}
+
+.diagram-stage[data-dragging] .diagram-viewport {
+  cursor: grabbing;
+}
+
+/* Architecture image artboard */
+.diagram-image-viewport {
+  display: grid;
+  place-items: center;
+  padding: 18px 20px 58px;
 }
 
 .project-diagram-image {
-  width: min(100%, 1400px);
-  min-width: 0;
-  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  max-height: 100%;
+  padding: 10px;
+  border: 1px solid var(--diagram-board-border);
+  border-radius: 12px;
+  background: var(--diagram-board-bg);
+  transform-origin: center center;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.diagram-stage[data-dragging] .project-diagram-image,
+.diagram-stage[data-dragging] .mindmap-surface,
+.diagram-stage[data-dragging] .arch-board {
+  transition: none;
 }
 
 .project-diagram-image img {
   display: block;
-  width: 100%;
+  max-width: 100%;
+  max-height: calc(clamp(480px, 64vh, 620px) - 98px);
+  width: auto;
   height: auto;
+  border-radius: 6px;
+  object-fit: contain;
 }
 
-.project-diagram-preview svg {
+.preview-showcase[data-theme='dark'] .project-diagram-image img {
+  filter: invert(0.915) hue-rotate(180deg) brightness(0.97) contrast(1.04);
+}
+
+/* Floating zoom / view controls */
+.diagram-controls {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--foreground);
+}
+
+.diagram-control-btn,
+.diagram-control-zoom {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.diagram-control-btn {
+  width: 28px;
+}
+
+.diagram-control-zoom {
+  min-width: 48px;
+  padding: 0 6px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.diagram-control-btn:hover:not(:disabled),
+.diagram-control-zoom:hover {
+  background: var(--surface-muted);
+  color: var(--foreground);
+}
+
+.diagram-control-btn:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+.diagram-control-divider {
+  width: 1px;
+  height: 16px;
+  margin-inline: 2px;
+  background: var(--border-subtle);
+}
+
+/* Interactive horizontal Mind Map */
+.mindmap-surface {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 16px;
+  transform-origin: 0 0;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.mindmap-links {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.mindmap-link {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  transition:
+    stroke-width 160ms ease,
+    opacity 160ms ease,
+    stroke 160ms ease;
+}
+
+.mindmap-link-control {
+  stroke: var(--mm-control-line);
+}
+
+.mindmap-link-platform {
+  stroke: var(--mm-platform-line);
+}
+
+.mindmap-link-business {
+  stroke: var(--mm-business-line);
+}
+
+.mindmap-link-planned {
+  stroke: var(--mm-planned-line);
+}
+
+.mindmap-link.is-dashed {
+  stroke-dasharray: 5 4;
+}
+
+.mindmap-link.is-active {
+  stroke-width: 2.25;
+  opacity: 1;
+}
+
+.mindmap-link.is-dimmed {
+  opacity: 0.22;
+}
+
+.mindmap-tree {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+}
+
+.mindmap-branch {
+  display: flex;
+  align-items: center;
+  gap: 36px;
+}
+
+.mindmap-children {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+
+.mindmap-children[data-depth='1'] {
+  gap: 10px;
+}
+
+.mindmap-node {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--foreground);
+  text-align: left;
+  transition:
+    opacity 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease,
+    transform 160ms ease;
+}
+
+.mindmap-node.is-dimmed {
+  opacity: 0.36;
+}
+
+.mindmap-node.is-focused {
+  border-color: var(--foreground);
+}
+
+/* Root anchor */
+.mindmap-node-root {
+  align-items: center;
+  padding: 11px 18px;
+  border-color: var(--foreground);
+  border-radius: 11px;
+  background: var(--foreground);
+  color: var(--background);
+}
+
+.mindmap-node-root .mindmap-node-title {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+/* Level-1 topic pills */
+.mindmap-node-topic {
+  align-items: center;
+  min-width: 122px;
+  padding: 7px 11px;
+  border-radius: 9px;
+}
+
+.mindmap-node-topic .mindmap-node-title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+/* Leaf detail cards */
+.mindmap-node-leaf {
+  max-width: 390px;
+  min-width: 240px;
+  padding: 7px 11px;
+  border-radius: 9px;
+}
+
+.mindmap-node-leaf .mindmap-dot {
+  margin-top: 6px;
+}
+
+.mindmap-dot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+
+.mindmap-node-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.mindmap-node-title {
+  font-size: 12.5px;
+  line-height: 1.38;
+  color: inherit;
+}
+
+.mindmap-node-details {
+  display: grid;
+  gap: 1px;
+}
+
+.mindmap-node-details p {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.mindmap-line-lead,
+.mindmap-line-key {
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.mindmap-line-sep {
+  margin-inline: 5px;
+  color: var(--text-muted);
+}
+
+.mindmap-line-val {
+  color: var(--text-secondary);
+}
+
+/* Semantic tints */
+.mindmap-tone-control:not(.mindmap-node-root) {
+  background: var(--mm-control-bg);
+  border-color: var(--mm-control-border);
+}
+
+.mindmap-tone-control .mindmap-dot {
+  background: var(--mm-control-dot);
+}
+
+.mindmap-tone-platform:not(.mindmap-node-root) {
+  background: var(--mm-platform-bg);
+  border-color: var(--mm-platform-border);
+}
+
+.mindmap-tone-platform .mindmap-dot {
+  background: var(--mm-platform-dot);
+}
+
+.mindmap-tone-business:not(.mindmap-node-root) {
+  background: var(--mm-business-bg);
+  border-color: var(--mm-business-border);
+}
+
+.mindmap-tone-business .mindmap-dot {
+  background: var(--mm-business-dot);
+}
+
+.mindmap-tone-planned:not(.mindmap-node-root) {
+  background: var(--mm-planned-bg);
+  border-color: var(--mm-planned-border);
+}
+
+.mindmap-tone-planned .mindmap-dot {
+  background: var(--mm-planned-dot);
+}
+
+.mindmap-node-dashed {
+  border-style: dashed;
+}
+
+/* Branch collapse toggle pill */
+.mindmap-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 4px;
+  padding: 2px 6px;
+  border: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 75%, transparent);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.mindmap-toggle:hover {
+  background: var(--surface);
+  color: var(--foreground);
+}
+
+.mindmap-toggle svg {
+  transition: transform 160ms ease;
+}
+
+.mindmap-toggle[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+
+/* Interactive Layered Architecture Diagram */
+.arch-board {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 960px;
+  padding: 16px;
+  transform-origin: 0 0;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+  color: var(--foreground);
+}
+
+.arch-dot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+
+.arch-tone-control .arch-dot {
+  background: var(--mm-control-dot);
+}
+
+.arch-tone-platform .arch-dot {
+  background: var(--mm-platform-dot);
+}
+
+.arch-tone-business .arch-dot {
+  background: var(--mm-business-dot);
+}
+
+.arch-tone-planned .arch-dot {
+  background: var(--mm-planned-dot);
+}
+
+/* Horizontal governance / external system bands */
+.arch-band {
+  display: grid;
+  grid-template-columns: 184px minmax(0, 1fr);
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  transition:
+    opacity 160ms ease,
+    border-color 160ms ease;
+}
+
+.arch-band.arch-tone-control {
+  border-color: var(--mm-control-border);
+  background: var(--mm-control-bg);
+}
+
+.arch-band.arch-tone-neutral {
+  border-color: var(--border);
+  background: color-mix(in srgb, var(--surface-muted) 72%, var(--surface));
+}
+
+.arch-band-lead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  border-right: 1px solid color-mix(in srgb, var(--foreground) 9%, transparent);
+}
+
+.arch-band-lead strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 620;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.arch-band-lead small {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.arch-band-items {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+.arch-band-item {
+  padding: 12px 16px;
+}
+
+.arch-band-item + .arch-band-item {
+  border-left: 1px solid color-mix(in srgb, var(--foreground) 7%, transparent);
+}
+
+.arch-band-item strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.arch-band-item small {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.arch-band-compact .arch-band-lead {
+  padding: 11px 18px;
+}
+
+.arch-band-compact .arch-band-item {
+  padding: 11px 16px;
+  text-align: center;
+}
+
+.arch-band-compact .arch-band-item strong {
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--text-secondary);
+}
+
+/* Vertical flow bridges between bands */
+.arch-vflow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-block: 4px;
+  transition: opacity 160ms ease;
+}
+
+.arch-vflow-line {
+  width: 1.5px;
+  height: 10px;
+  background: var(--border-strong);
+}
+
+.arch-vflow-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.arch-vflow.is-highlighted .arch-vflow-pill {
+  border-color: var(--foreground);
+  color: var(--foreground);
+}
+
+.arch-vflow.is-highlighted .arch-vflow-line {
+  background: var(--foreground);
+}
+
+/* Main multi-tenant platform instance shell */
+.arch-instance {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 4px 18px -10px rgb(0 0 0 / 0.1);
+}
+
+.preview-showcase[data-theme='dark'] .arch-instance {
+  box-shadow: 0 8px 24px -12px rgb(0 0 0 / 0.55);
+}
+
+.arch-instance-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.arch-instance-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.arch-instance-mark {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--foreground);
+}
+
+.arch-instance-title h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.arch-instance-note {
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+
+/* Tenant switcher strip */
+.arch-tenants {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) repeat(3, minmax(0, 0.52fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.arch-tenant {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.arch-tenant:not(.is-active) {
+  justify-content: center;
+}
+
+.arch-tenant strong {
+  font-weight: 550;
+}
+
+.arch-tenant.is-active {
+  border-color: var(--mm-platform-border);
+  background: var(--mm-platform-bg);
+  color: var(--foreground);
+}
+
+.arch-tenant.is-active strong {
+  font-weight: 620;
+}
+
+.arch-tenant span {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+/* Dashed tenant isolation boundary */
+.arch-boundary {
+  padding: 12px 14px 14px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--surface-muted) 34%, var(--surface));
+}
+
+.arch-boundary-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.arch-boundary-head span {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+/* Client entry module cards row with directional inter-module connectors */
+.arch-modules-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) 44px minmax(0, 0.96fr) 44px minmax(0, 0.94fr);
+  align-items: stretch;
+}
+
+.arch-module {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--mm-platform-border);
+  border-radius: 10px;
+  background: var(--mm-platform-bg);
+  overflow: hidden;
+  transition:
+    opacity 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
+}
+
+.arch-module-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 13px 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--mm-platform-border) 65%, transparent);
+}
+
+.arch-module-head h4 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 620;
+  letter-spacing: -0.01em;
+}
+
+.arch-module-body {
+  flex: 1;
+  padding: 10px 13px;
+}
+
+.arch-module-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.arch-module ul {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.arch-module li {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.arch-module li.is-emphasis {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.arch-subcards {
+  display: grid;
+  gap: 8px;
+}
+
+.arch-subcard {
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--mm-platform-border) 75%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+}
+
+.arch-subcard strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.arch-subcard span {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.arch-module-foot {
+  padding: 7px 13px;
+  border-top: 1px solid color-mix(in srgb, var(--mm-platform-border) 60%, transparent);
+  background: color-mix(in srgb, var(--surface) 52%, transparent);
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+/* Horizontal directional links between client modules */
+.arch-hlinks {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  padding-inline: 2px;
+}
+
+.arch-hlink {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: var(--text-secondary);
+  font-size: 10.5px;
+  font-weight: 500;
+  transition:
+    opacity 160ms ease,
+    color 160ms ease;
+}
+
+.arch-hlink-track {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  color: var(--mm-platform-line);
+}
+
+.arch-hlink-track i {
+  flex: 1;
+  height: 1.5px;
+  background: currentColor;
+}
+
+.arch-hlink-track svg {
+  flex: none;
+  margin-inline: -2px;
+}
+
+.arch-hlink.is-highlighted {
+  color: var(--foreground);
+}
+
+.arch-hlink.is-highlighted .arch-hlink-track {
+  color: var(--foreground);
+}
+
+/* Distribution bus between clients and business lines */
+.arch-bus {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 46px;
+  transition: opacity 160ms ease;
+}
+
+.arch-bus-arrows {
+  position: absolute;
+  inset: auto 0 -3px;
+  height: 12px;
+  pointer-events: none;
+  color: var(--border-strong);
+}
+
+.arch-bus-arrows svg {
+  position: absolute;
+  bottom: 0;
+  transform: translateX(-50%);
+}
+
+.arch-bus.is-highlighted .arch-bus-arrows {
+  color: var(--foreground);
+}
+
+.arch-bus-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.arch-bus.is-highlighted .arch-bus-svg {
+  stroke: var(--foreground);
+}
+
+.arch-bus-pill {
+  position: relative;
+  z-index: 1;
+  padding: 2px 11px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.arch-bus.is-highlighted .arch-bus-pill {
+  border-color: var(--foreground);
+  color: var(--foreground);
+}
+
+/* Business lines row */
+.arch-lines-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.32fr) minmax(0, 0.94fr) minmax(0, 0.94fr);
+  gap: 14px;
+}
+
+.arch-line {
+  display: flex;
+  flex-direction: column;
+  padding: 11px 13px;
+  border: 1px solid var(--mm-business-border);
+  border-radius: 10px;
+  background: var(--mm-business-bg);
+  transition:
+    opacity 160ms ease,
+    border-color 160ms ease;
+}
+
+.arch-line.arch-tone-planned {
+  border-color: var(--mm-planned-border);
+  background: var(--mm-planned-bg);
+}
+
+.arch-line.is-dashed {
+  border-style: dashed;
+}
+
+.arch-line-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.arch-line-head > div {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.arch-line-head h4 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 620;
+}
+
+.arch-line-badge {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+  color: var(--text-secondary);
+  font-size: 10.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.arch-line-body {
+  display: grid;
+  gap: 5px;
+  flex: 1;
+}
+
+.arch-line-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.arch-line-main strong {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.arch-line-tag {
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--surface) 75%, transparent);
+  color: var(--text-secondary);
+  font-size: 10.5px;
+}
+
+.arch-line-note {
+  margin: 2px 0 0;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.arch-line-foot {
+  display: grid;
+  gap: 1px;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px dashed color-mix(in srgb, var(--foreground) 12%, transparent);
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+/* Hover emphasis & dimming */
+.arch-board .is-dimmed {
+  opacity: 0.34;
+}
+
+.arch-band.is-highlighted,
+.arch-module.is-highlighted,
+.arch-line.is-highlighted {
+  border-color: var(--foreground);
+}
+
+/* Fallback for arbitrary non-tree Mermaid blocks */
+.project-diagram-mermaid-fallback {
+  overflow: auto;
+  padding: 20px;
+}
+
+.project-diagram-mermaid-fallback .markdown-body {
+  margin: 0;
+  padding: 0;
+}
+
+.project-diagram-mermaid-fallback .mermaid-diagram {
+  min-width: 0;
+  text-align: center;
+}
+
+.project-diagram-mermaid-fallback svg {
   max-width: 100%;
   height: auto;
   vertical-align: middle;
 }
 
+/* Fullscreen overrides */
 .showcase-fullscreen-panel .project-diagram-preview {
   height: 100%;
   border: 0;
   border-radius: 0;
 }
 
-.showcase-fullscreen-panel .project-diagram-preview:not([data-zoomed]) .project-diagram-image {
-  width: 100%;
-  min-width: 0;
+.showcase-fullscreen-panel .diagram-stage {
   height: 100%;
 }
 
-.showcase-fullscreen-panel .project-diagram-preview:not([data-zoomed]) .project-diagram-image img {
-  height: 100%;
-  object-fit: contain;
-}
-
-.showcase-fullscreen-panel .project-diagram-preview[data-zoomed] .project-diagram-image {
-  width: 1400px;
-  max-width: none;
+.showcase-fullscreen-panel .project-diagram-image img {
+  max-height: calc(100dvh - 140px);
 }
 
 @media (max-width: 680px) {
-  .project-diagram-preview :is(.mermaid-diagram, .project-diagram-image) {
-    min-width: 760px;
+  .diagram-stage {
+    height: 420px;
+  }
+
+  .diagram-image-viewport {
+    padding: 12px 12px 54px;
+  }
+
+  .project-diagram-image {
+    padding: 8px;
+  }
+
+  .project-diagram-image img {
+    max-height: 336px;
+  }
+
+  .diagram-controls {
+    right: 10px;
+    bottom: 10px;
+    padding: 3px;
+  }
+
+  .diagram-control-btn {
+    width: 26px;
+    height: 26px;
+  }
+
+  .diagram-control-zoom {
+    min-width: 42px;
+    height: 26px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-diagram-image,
+  .mindmap-surface,
+  .mindmap-link,
+  .mindmap-node,
+  .mindmap-toggle svg,
+  .arch-board,
+  .arch-band,
+  .arch-module,
+  .arch-line,
+  .arch-vflow,
+  .arch-hlink,
+  .arch-bus {
+    transition: none;
   }
 }

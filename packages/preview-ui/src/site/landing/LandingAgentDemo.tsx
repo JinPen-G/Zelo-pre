@@ -190,10 +190,10 @@ function SourcePreview({ playing, text }: { playing: boolean; text: (value: stri
 }
 function GovernancePreview({ finished, text }: { finished: boolean; text: (value: string) => string }) {
   const rows = [
-    [text('需求依据'), text('确认来源与版本'), text('先核对')],
-    [text('任务与协作'), text('拆任务，保留他人修改'), text('按范围')],
-    [text('验证与交付'), text('用实际结果说明完成情况'), text('留证据')],
-    [text('Git 与清理'), text('授权内同步，清理自产临时文件'), text('可接续')],
+    [text('需求依据'), text('核对原文出处与版本'), text('先对齐')],
+    [text('任务协作'), text('明确边界，保留他人改动'), text('守范围')],
+    [text('验证交付'), text('基于实测结果如实报告'), text('重证据')],
+    [text('同步清理'), text('授权内提交，清理临时产物'), text('可交接')],
   ];
   const reveal = useTempoTransition({ duration: 0.35, ease: ease.out });
   return (
@@ -229,7 +229,7 @@ function UpdatesPreview({ playing, text }: { playing: boolean; text: (value: str
           <Notification01 size={36} />
         </span>
       </AnimateIcon>
-      <span>{text('开始或继续任务前，先查看更新。')}</span>
+      <span>{text('开工或续接前，先同步最新变更。')}</span>
     </div>
   );
 }
@@ -368,7 +368,7 @@ export function LandingAgentDemo({
               <i />
             </span>
             <span>~/my-app</span>
-            <small>{text('MCP 工作流演示')}</small>
+            <small>{text('MCP 工作流示例')}</small>
           </div>
           <TabsContents className="home-agent-window-panels">
             {scenarios.map((scenario) => (

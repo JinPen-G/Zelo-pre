@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowDown, ArrowRight, ChevronDown, ChevronRight, FileText, GitBranch, Link2 } from 'lucide-react';
 import type { GraphEdge, GraphNode } from '../../../../../packages/platform-contracts/src/requirement-graph';
+import { graphNodeColor, graphRelationColor } from './graph-presentation';
 import { graphReadingRelations } from './graph-reading';
 import { useShowcaseText } from './showcase-locale';
 
@@ -77,9 +78,11 @@ export function RequirementGraphReading({
               ? edges.filter((step) => step.source === target.id && edgeIsSequence(step))
               : [];
           const open = expandedBranches.has(key);
+          const edgeColor = graphRelationColor(edge.relation);
+          const targetColor = graphNodeColor(target.type);
           return (
             <li key={edge.id}>
-              <div className="graph-reading-connection">
+              <div className="graph-reading-connection" data-active={edgeId === edge.id || undefined}>
                 <button
                   type="button"
                   className="graph-reading-evidence"
@@ -87,16 +90,17 @@ export function RequirementGraphReading({
                   aria-pressed={edgeId === edge.id}
                   onClick={() => onEvidence(edge)}
                 >
+                  <i className="graph-reading-dot" style={{ background: edgeColor }} aria-hidden="true" />
                   <span>{text(edge.label)}</span>
-                  <FileText size={13} aria-hidden="true" />
+                  <FileText size={12} aria-hidden="true" />
                 </button>
                 <span className="graph-reading-connector" aria-hidden="true">
                   {direction === 'related' ? (
-                    <Link2 size={15} />
+                    <Link2 size={13} />
                   ) : (
                     <>
-                      <ArrowRight className="graph-reading-arrow-across" size={16} />
-                      <ArrowDown className="graph-reading-arrow-down" size={16} />
+                      <ArrowRight className="graph-reading-arrow-across" size={14} />
+                      <ArrowDown className="graph-reading-arrow-down" size={14} />
                     </>
                   )}
                 </span>
@@ -106,7 +110,10 @@ export function RequirementGraphReading({
                   aria-label={`${text(graphNodeTypeLabels[target.type])} ${text(target.label)}`}
                   onClick={() => onSelect(target.id)}
                 >
-                  <small>{text(graphNodeTypeLabels[target.type])}</small>
+                  <small>
+                    <i className="graph-reading-dot" style={{ background: targetColor }} aria-hidden="true" />
+                    {text(graphNodeTypeLabels[target.type])}
+                  </small>
                   <strong>{text(target.label)}</strong>
                   <ChevronRight size={14} aria-hidden="true" />
                 </button>
@@ -147,6 +154,7 @@ export function RequirementGraphReading({
   const before = mode === 'flow' ? causes.filter(edgeIsSequence) : causes;
   const after = mode === 'flow' ? effects.filter(edgeIsSequence) : effects;
   const hasFlow = before.length > 0 || after.length > 0;
+  const currentColor = graphNodeColor(node.type);
 
   return (
     <div className={`graph-reading graph-reading-${mode}`}>
@@ -156,32 +164,54 @@ export function RequirementGraphReading({
       <div className="graph-reading-lanes">
         {(mode === 'relations' || before.length > 0) && (
           <section className="graph-reading-before">
-            <h3>{text(mode === 'flow' ? '前置步骤' : '上游')}</h3>
-            {before.length ? renderLinks(before, node.id, 'before') : <p>{text('未记录直接上游')}</p>}
+            <div className="graph-reading-lane-head">
+              <h3>{text(mode === 'flow' ? '前置步骤' : '上游')}</h3>
+              <span className="graph-reading-count">{before.length}</span>
+            </div>
+            {before.length ? (
+              renderLinks(before, node.id, 'before')
+            ) : (
+              <p className="graph-reading-lane-empty">{text('未记录直接上游')}</p>
+            )}
           </section>
         )}
         <section className="graph-reading-current">
-          <h3>{text(mode === 'flow' ? '当前步骤' : '当前需求')}</h3>
+          <div className="graph-reading-lane-head">
+            <h3>{text(mode === 'flow' ? '当前步骤' : '当前需求')}</h3>
+            <span className="graph-reading-current-stats">
+              {text(mode === 'flow' ? '前置步骤' : '上游')} {before.length} ·{' '}
+              {text(mode === 'flow' ? '后续步骤' : '下游')} {after.length}
+            </span>
+          </div>
           <div className="graph-reading-current-card">
-            <small>{text(graphNodeTypeLabels[node.type])}</small>
+            <small>
+              <i className="graph-reading-dot" style={{ background: currentColor }} aria-hidden="true" />
+              {text(graphNodeTypeLabels[node.type])}
+            </small>
             <h2>{text(node.label)}</h2>
             {node.summary && <p>{text(node.summary)}</p>}
           </div>
         </section>
         {(mode === 'relations' || after.length > 0) && (
           <section className="graph-reading-after">
-            <h3>{text(mode === 'flow' ? '后续步骤' : '下游')}</h3>
+            <div className="graph-reading-lane-head">
+              <h3>{text(mode === 'flow' ? '后续步骤' : '下游')}</h3>
+              <span className="graph-reading-count">{after.length}</span>
+            </div>
             {after.length ? (
               renderLinks(after, node.id, 'after', mode === 'flow' ? [node.id] : [])
             ) : (
-              <p>{text('未记录直接下游')}</p>
+              <p className="graph-reading-lane-empty">{text('未记录直接下游')}</p>
             )}
           </section>
         )}
       </div>
       {mode === 'relations' && related.length > 0 && (
         <section className="graph-reading-related">
-          <h3>{text('其他关联')}</h3>
+          <div className="graph-reading-lane-head">
+            <h3>{text('其他关联')}</h3>
+            <span className="graph-reading-count">{related.length}</span>
+          </div>
           {renderLinks(related, node.id, 'related')}
         </section>
       )}

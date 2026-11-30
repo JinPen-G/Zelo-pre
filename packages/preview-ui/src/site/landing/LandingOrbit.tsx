@@ -214,10 +214,10 @@ function OrbitStage({ text }: { text: (value: string) => string }) {
           style={{ width: STAGE.width, height: STAGE.height, transform: `scale(${scale})` }}
         >
           <Headline progress={progress} range={[-0.01, 0, 0.78, 0.87]}>
-            {text('每个界面，都可以动手体验。')}
+            {text('真实交互，而非静态切图。')}
           </Headline>
           <Headline progress={progress} range={[0.9, 0.97, 1, 1.01]}>
-            {text('试一试，交互就在这里。')}
+            {text('直接上手，感受细节。')}
           </Headline>
           <motion.div aria-hidden="true" className="home-orbit-glow" style={{ opacity: glow }} />
           <motion.div className="home-orbit-logo" style={{ scale: logoScale, opacity: logoOpacity }}>
@@ -243,7 +243,7 @@ function StaticGrid({ text }: { text: (value: string) => string }) {
   const onScreen = useInView(ref);
   return (
     <section ref={ref} data-slot="home-orbit" className="home-demo-static" aria-label={text('组件交互演示')}>
-      <h2>{text('试一试，交互就在这里。')}</h2>
+      <h2>{text('直接上手，感受细节。')}</h2>
       <div className="home-demo-static-grid">
         {VIGNETTES.map(({ title, Vignette }) => (
           <div key={title}>

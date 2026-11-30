@@ -92,7 +92,7 @@ it('provides a platform homepage and nine working examples without a business pa
   const view = mount();
   const gallery = screen.getByRole('region', { name: '组件交互演示' });
   expect(view.container.querySelectorAll('[data-slot="orbit-card"]')).toHaveLength(9);
-  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('从预览，走向实现。');
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('一套上下文，直达代码。');
   expect(screen.getByRole('link', { name: '浏览页面' })).toHaveAttribute('href', '/pages');
   expect(screen.getByRole('link', { name: '接入 MCP' })).toHaveAttribute('href', '/docs/ai');
   fireEvent.click(within(gallery).getByRole('switch', { name: 'Airplane Mode' }));
@@ -147,7 +147,7 @@ it('shows actual MCP reading steps and asks about adopting governance independen
   expect(screen.getByText('read_component_file', { selector: 'code' })).toBeInTheDocument();
   fireEvent.click(within(scenarios).getByRole('tab', { name: '工程治理' }));
   expect(screen.getByText('是否在你的工程中采用这套治理规范？')).toBeInTheDocument();
-  expect(screen.getByText('示例：规则可独立用于任何工程，采用方式由你决定')).toBeInTheDocument();
+  expect(screen.getByText('示例：治理规范可独立应用于任意工程，是否采用完全由你决定')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: '查看工程治理' })).toHaveAttribute(
     'href',
     '/docs/ai?anchor=%E5%B7%A5%E7%A8%8B%E6%B2%BB%E7%90%86',

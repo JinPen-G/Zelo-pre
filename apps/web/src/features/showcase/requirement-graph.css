@@ -214,15 +214,15 @@
 /* Find | graph | detail. The detail column only exists while a node is selected. */
 .requirement-graph-frame {
   display: grid;
-  grid-template-columns: 184px minmax(0, 1fr);
-  height: 600px;
+  grid-template-columns: 220px minmax(0, 1fr);
+  height: clamp(560px, 68vh, 660px);
   overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface-muted);
+  border-radius: 14px;
+  background: var(--surface);
 }
 .requirement-graph-frame[data-detail] {
-  grid-template-columns: 176px minmax(240px, 1fr) 260px;
+  grid-template-columns: 210px minmax(280px, 1fr) 304px;
 }
 .requirement-graph-finder {
   display: flex;
@@ -273,6 +273,7 @@
   padding: 0 8px 14px;
   overscroll-behavior: contain;
   scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
 }
 .requirement-graph-page .requirement-graph-overview-link {
   justify-content: flex-start;
