@@ -322,7 +322,7 @@ export function createShowcaseHandler({
       return true;
     }
     const match =
-      /^\/api\/native\/showcase\/([a-z0-9-]+)\/([a-z0-9-]+)\/([a-z0-9-]+)(?:\/(source|markdown|document|asset))?$/.exec(
+      /^\/api\/native\/showcase\/([a-z0-9-]+)\/([a-z0-9-]+)\/([a-z0-9-]+)(?:\/(runtime|source|markdown|document|asset))?$/.exec(
         url.pathname,
       );
     if (!match) fail(404, '展示页面不存在', 'NOT_FOUND');
@@ -345,6 +345,19 @@ export function createShowcaseHandler({
       (item) => item.moduleKey === initial.project.moduleKey && item.pageKey === pageKey,
     );
     if (root && !compiled) fail(503, '页面尚未构建', 'RELEASE_UNAVAILABLE');
+    const runtime = {
+      entry: root
+        ? `/${compiled.entry}`
+        : `/${descriptor.root.replace(/^apps\/web\//, '')}/${descriptor.source}`,
+      styles: root ? compiled.assets.filter((file) => file.endsWith('.css')).map((file) => `/${file}`) : [],
+    };
+    // Demo needs only the authorized runtime. Reading PRDs remains a separate,
+    // fully validated request instead of reloading the entire content package on every page switch.
+    if (resource === 'runtime') {
+      recheck();
+      json(response, runtime);
+      return true;
+    }
     if (resource === 'source') {
       const file = root
         ? await resolveExistingPathInsideRoot(root, compiled.source, { allowedExtensions: ['.tsx'] })
@@ -420,10 +433,7 @@ export function createShowcaseHandler({
       access: initial.page.access ?? 'restricted',
       contentRevision: snapshot?.revision ?? '',
       releaseId: snapshot?.releaseId ?? null,
-      entry: root
-        ? `/${compiled.entry}`
-        : `/${descriptor.root.replace(/^apps\/web\//, '')}/${descriptor.source}`,
-      styles: root ? compiled.assets.filter((file) => file.endsWith('.css')).map((file) => `/${file}`) : [],
+      ...runtime,
       documents,
       markdown,
       summaryMarkdown: documents

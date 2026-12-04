@@ -96,4 +96,9 @@ export interface PageManagement {
 export interface PageContext {
   links: (PageDocumentLink & { title?: string })[];
 }
+/** GET /showcase/:project/:client/:page/runtime; page and asset permissions still apply. */
+export interface PageRuntime {
+  entry: string;
+  styles: string[];
+}
 export function nativePublicAssetAllowed(relative: string): boolean;

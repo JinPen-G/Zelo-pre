@@ -115,6 +115,14 @@ export interface FrameworkShellProps {
   children: ReactNode;
 }
 
+/** Closed groups have no interactive children to mount until first opened.
+ * Keep them afterwards so collapse animation and focus identity stay intact. */
+function RetainedSubmenu({ open, children }: { open: boolean; children: ReactNode }) {
+  const [visited, setVisited] = useState(open);
+  if (open && !visited) setVisited(true);
+  return open || visited ? children : null;
+}
+
 function Navigation({
   sections,
   selectedKey,
@@ -274,41 +282,43 @@ function Navigation({
                     }
                   >
                     <div className="rental-sidebar-submenu-content">
-                      <SidebarMenuSub>
-                        {section.routes.map((route) => (
-                          <HighlightItem
-                            key={route.key}
-                            value={route.key}
-                            activeClassName="rental-sidebar-sub-highlight"
-                            asChild
-                          >
-                            <SidebarMenuSubItem>
-                              <SidebarMenuSubButton
-                                aria-current={route.key === selectedKey ? 'page' : undefined}
-                                isActive={route.key === selectedKey}
-                                render={<a href={`#${route.key}`} />}
-                                onClick={(event) => {
-                                  if (
-                                    event.button ||
-                                    event.metaKey ||
-                                    event.ctrlKey ||
-                                    event.shiftKey ||
-                                    event.altKey
-                                  )
-                                    return;
-                                  event.preventDefault();
-                                  visit(route.key);
-                                }}
-                              >
-                                <span>{route.label}</span>
-                                {route.qualifier && (
-                                  <small className="preview-route-qualifier">{route.qualifier}</small>
-                                )}
-                              </SidebarMenuSubButton>
-                            </SidebarMenuSubItem>
-                          </HighlightItem>
-                        ))}
-                      </SidebarMenuSub>
+                      <RetainedSubmenu open={panelOpen}>
+                        <SidebarMenuSub>
+                          {section.routes.map((route) => (
+                            <HighlightItem
+                              key={route.key}
+                              value={route.key}
+                              activeClassName="rental-sidebar-sub-highlight"
+                              asChild
+                            >
+                              <SidebarMenuSubItem>
+                                <SidebarMenuSubButton
+                                  aria-current={route.key === selectedKey ? 'page' : undefined}
+                                  isActive={route.key === selectedKey}
+                                  render={<a href={`#${route.key}`} />}
+                                  onClick={(event) => {
+                                    if (
+                                      event.button ||
+                                      event.metaKey ||
+                                      event.ctrlKey ||
+                                      event.shiftKey ||
+                                      event.altKey
+                                    )
+                                      return;
+                                    event.preventDefault();
+                                    visit(route.key);
+                                  }}
+                                >
+                                  <span>{route.label}</span>
+                                  {route.qualifier && (
+                                    <small className="preview-route-qualifier">{route.qualifier}</small>
+                                  )}
+                                </SidebarMenuSubButton>
+                              </SidebarMenuSubItem>
+                            </HighlightItem>
+                          ))}
+                        </SidebarMenuSub>
+                      </RetainedSubmenu>
                     </div>
                   </motion.div>
                 </SidebarMenuItem>
@@ -694,9 +704,7 @@ function ShellContents(props: FrameworkShellProps) {
           className="preview-document-trigger"
           disabled={!props.documentAvailable}
           title={
-            !props.documentAvailable
-              ? (props.documentUnavailableReason ?? '本页尚未关联文档')
-              : undefined
+            !props.documentAvailable ? (props.documentUnavailableReason ?? '本页尚未关联文档') : undefined
           }
           aria-controls="preview-page-document"
           aria-expanded={props.documentOpen}

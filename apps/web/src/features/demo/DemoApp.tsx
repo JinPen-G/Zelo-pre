@@ -1,6 +1,6 @@
 /** Viewing shell for the current readable catalog; every page
  * still loads through the existing authorized preview and runtime services. */
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Layers3 } from 'lucide-react';
@@ -28,6 +28,7 @@ import { RuntimePage } from '@/features/showcase/RuntimePage';
 import { demoPageRoute, demoPageUrl } from './demo-routes';
 import { RestEntry } from '@/features/rest/RestEntry';
 import { InteractionSounds } from '@/features/sound/InteractionSounds';
+import type { PageRuntime } from '../../../../../packages/platform-contracts/src/platform';
 import './demo.css';
 
 const PasswordForm = lazy(() =>
@@ -39,10 +40,10 @@ const AppearancePage = lazy(() =>
 function DemoPage({ page }: { page: CatalogPage }) {
   const { client, session } = useNativeAuth();
   const text = useShowcaseText();
-  const query = useQuery<{ entry: string; styles: string[] }>({
+  const query = useQuery<PageRuntime>({
     queryKey: ['demo-page', session?.user?.id, session?.user?.revision, demoPageUrl(page)],
     queryFn: ({ signal }) =>
-      client.request(`/showcase/${page.projectId}/${page.clientId}/${page.pageKey}`, { signal }),
+      client.request(`/showcase/${page.projectId}/${page.clientId}/${page.pageKey}/runtime`, { signal }),
     retry: false,
     refetchInterval: 5000,
   });
@@ -69,14 +70,21 @@ export function DemoWorkspace() {
   );
   const project = projects.find((item) => item.id === projectId);
   const pagesQuery = useShowcasePages(projectId, Boolean(project));
-  const pages =
-    project && !pagesQuery.error
-      ? orderedScreenPages(
-          pagesQuery.data?.pages.filter((page) => page.allowed && catalogKind(page) === 'page') ?? [],
-        )
-      : [];
+  const pages = useMemo(
+    () =>
+      project && !pagesQuery.error
+        ? orderedScreenPages(
+            pagesQuery.data?.pages.filter((page) => page.allowed && catalogKind(page) === 'page') ?? [],
+          )
+        : [],
+    [project, pagesQuery.data?.pages, pagesQuery.error],
+  );
   const selected = route && pages.find((page) => demoPageUrl(page) === location.pathname);
-  const sections = screenNavigation(pages, projectId, demoPageUrl, text);
+  // Route changes do not change the catalog; permission and language updates do.
+  const sections = useMemo(
+    () => screenNavigation(pages, projectId, demoPageUrl, text),
+    [pages, projectId, text],
+  );
   const labels = {
     ...useShellLabels(),
     center: '',

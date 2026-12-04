@@ -97,6 +97,7 @@ test('a single workspace has no misleading dropdown', () => {
 
 test('collapsing retains submenu nodes and the page draft; rail search expands and focuses the original field', async () => {
   const view = mount();
+  expect(view.container.querySelector('a[href="#/orders"]')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Orders' }));
   const vehicles = screen.getByRole('link', { name: 'Vehicles' });
   const reservations = screen.getByRole('link', { name: 'Reservations' });

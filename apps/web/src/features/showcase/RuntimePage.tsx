@@ -30,7 +30,9 @@ export const RuntimePage = memo(function RuntimePage({
   return (
     <>
       {styles.map((href) => (
-        <link key={href} rel="stylesheet" href={href} />
+        // React owns these resources across route mounts, deduplicating shared
+        // styles instead of removing and reparsing them on every page switch.
+        <link key={href} rel="stylesheet" href={href} precedence="page-runtime" />
       ))}
       {Page ? (
         <div className="showcase-runtime-ready">

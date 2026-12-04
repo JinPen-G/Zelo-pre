@@ -128,8 +128,8 @@ beforeEach(() => {
       return Promise.resolve({
         pages: pages.filter((page) => page.projectId === route.slice('/showcase?projectId='.length)),
       });
-    if (/^\/showcase\/[a-z0-9-]+\/[a-z0-9-]+\//.test(route))
-      return Promise.resolve({ entry: route.split('/').at(-1), styles: [] });
+    if (/^\/showcase\/[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+\/runtime$/.test(route))
+      return Promise.resolve({ entry: route.split('/').at(-2), styles: [] });
     throw new Error(`Unexpected request: ${route}`);
   });
 });
@@ -255,6 +255,24 @@ it('lets visitors open public demo pages without signing in or joining collabora
   expect(screen.queryByRole('combobox', { name: '主动跟随' })).not.toBeInTheDocument();
   expect(roomStreams).toHaveLength(0);
   expect(auth.client.request.mock.calls.some(([route]) => route.startsWith('/collaboration'))).toBe(false);
+});
+it('drops a cached runtime when its permission refresh is denied', async () => {
+  const queries = mount('/demo/sample/operation/vehicle-transfer');
+  expect(await screen.findByTestId('runtime')).toHaveTextContent('vehicle-transfer');
+  const route = '/showcase/sample/operation/vehicle-transfer/runtime';
+  expect(auth.client.request).toHaveBeenCalledWith(
+    route,
+    expect.objectContaining({ signal: expect.anything() }),
+  );
+  const request = auth.client.request.getMockImplementation()!;
+  auth.client.request.mockImplementation((path: string, ...args: unknown[]) =>
+    path === route ? Promise.reject(new Error('页面访问权限已撤销')) : request(path, ...args),
+  );
+  await act(async () => {
+    await queries.invalidateQueries({ queryKey: ['demo-page', 'reader', 1] });
+  });
+  expect(await screen.findByText('页面访问权限已撤销')).toBeInTheDocument();
+  expect(screen.queryByTestId('runtime')).not.toBeInTheDocument();
 });
 it('opens browser appearance and sound settings from the visitor account menu inside Demo', async () => {
   auth.session.user = null;

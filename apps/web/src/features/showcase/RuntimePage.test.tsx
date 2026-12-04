@@ -37,3 +37,16 @@ it('does not rerender the business tree when its authorized entry and styles are
   expect(screen.getByText(/Permission changed/)).toBeInTheDocument();
   expect(screen.queryByLabelText('Draft')).not.toBeInTheDocument();
 });
+
+it('retains one shared stylesheet across page unmounts and remounts', () => {
+  query.mockReturnValue({ data: undefined, error: null });
+  const shared = '/page-assets/shared-runtime.css';
+  const first = render(<RuntimePage entry="/page-assets/first.js" styles={[shared]} />);
+  const stylesheet = document.head.querySelector(`link[href="${shared}"]`);
+  expect(stylesheet).toHaveAttribute('data-precedence', 'page-runtime');
+  first.unmount();
+  expect(stylesheet).toBeInTheDocument();
+  render(<RuntimePage entry="/page-assets/second.js" styles={[shared, '/page-assets/second.css']} />);
+  expect(document.querySelectorAll(`link[rel="stylesheet"][href="${shared}"]`)).toHaveLength(1);
+  expect(document.head.querySelector(`link[href="${shared}"]`)).toBe(stylesheet);
+});
