@@ -31,8 +31,28 @@ function ownsPopup(root: HTMLElement | null, target: EventTarget | null) {
   return false;
 }
 
+function hasExpandedPopup(root: HTMLElement | null, target: EventTarget | null) {
+  if (!root || !(target instanceof Node)) return false;
+  for (const control of root.querySelectorAll(
+    '[aria-expanded="true"][aria-controls], [aria-expanded="true"][aria-owns]',
+  )) {
+    if (control.contains(target)) return true;
+    const ids = `${control.getAttribute('aria-controls') ?? ''} ${control.getAttribute('aria-owns') ?? ''}`;
+    if (ids.split(/\s+/).some((id) => id && root.ownerDocument.getElementById(id)?.contains(target)))
+      return true;
+  }
+  // Ant's date inputs have no expanded/controls attributes. Their popup is
+  // mounted in this dialog, so check only the focused picker in this scope.
+  const element = target instanceof Element ? target : target.parentElement;
+  const picker = element?.closest('.ant-picker, .ant-picker-dropdown');
+  if (picker && root.contains(picker)) {
+    return Boolean(root.querySelector('.ant-picker-dropdown:not(.ant-picker-dropdown-hidden)'));
+  }
+  return false;
+}
+
 export const Content = forwardRef<ElementRef<typeof Dialog.Content>, ComponentProps<typeof Dialog.Content>>(
-  function Content({ onPointerDownOutside, ...props }, forwardedRef) {
+  function Content({ onPointerDownOutside, onEscapeKeyDown, ...props }, forwardedRef) {
     const content = useRef<HTMLDivElement | null>(null);
     return (
       <Dialog.Content
@@ -45,6 +65,12 @@ export const Content = forwardRef<ElementRef<typeof Dialog.Content>, ComponentPr
         onPointerDownOutside={(event) => {
           if (ownsPopup(content.current, event.detail.originalEvent.target)) event.preventDefault();
           onPointerDownOutside?.(event);
+        }}
+        onEscapeKeyDown={(event) => {
+          // Radix sees Escape in capture phase, before Ant closes its popup.
+          // Let the active control handle this press without dismissing the form.
+          if (hasExpandedPopup(content.current, event.target)) event.preventDefault();
+          onEscapeKeyDown?.(event);
         }}
       />
     );
