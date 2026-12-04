@@ -1,5 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import { forwardRef, useRef, type ComponentProps, type ElementRef } from 'react';
+import { forwardRef, useEffect, useRef, type ComponentProps, type ElementRef } from 'react';
 import { useScreenPortal } from './screen-portal';
 
 export * from '@radix-ui/react-dialog';
@@ -54,6 +54,18 @@ function hasExpandedPopup(root: HTMLElement | null, target: EventTarget | null) 
 export const Content = forwardRef<ElementRef<typeof Dialog.Content>, ComponentProps<typeof Dialog.Content>>(
   function Content({ onPointerDownOutside, onEscapeKeyDown, ...props }, forwardedRef) {
     const content = useRef<HTMLDivElement | null>(null);
+    const ownedPresses = useRef(new WeakSet<Event>());
+    useEffect(() => {
+      const document = content.current?.ownerDocument;
+      if (!document) return;
+      // Radix defers outside dismissal until click. Capture ownership before a
+      // retained form's portaled control closes and removes its ARIA reference.
+      const rememberPress = (event: Event) => {
+        if (ownsPopup(content.current, event.target)) ownedPresses.current.add(event);
+      };
+      document.addEventListener('pointerdown', rememberPress, true);
+      return () => document.removeEventListener('pointerdown', rememberPress, true);
+    }, []);
     return (
       <Dialog.Content
         {...props}
@@ -63,7 +75,11 @@ export const Content = forwardRef<ElementRef<typeof Dialog.Content>, ComponentPr
           else if (forwardedRef) forwardedRef.current = node;
         }}
         onPointerDownOutside={(event) => {
-          if (ownsPopup(content.current, event.detail.originalEvent.target)) event.preventDefault();
+          if (
+            ownedPresses.current.has(event.detail.originalEvent) ||
+            ownsPopup(content.current, event.detail.originalEvent.target)
+          )
+            event.preventDefault();
           onPointerDownOutside?.(event);
         }}
         onEscapeKeyDown={(event) => {

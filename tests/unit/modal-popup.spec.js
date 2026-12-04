@@ -1,4 +1,5 @@
 import { createElement, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { afterEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { AdminFeedbackProvider, DatePicker, Form, Modal, Select, Table } from '@preview/ui/admin';
@@ -11,6 +12,70 @@ afterEach(() => {
   vi.unstubAllGlobals();
   if (originalScrollIntoView) HTMLElement.prototype.scrollIntoView = originalScrollIntoView;
   else delete HTMLElement.prototype.scrollIntoView;
+});
+
+test('a portaled control can remove its ownership on selection without dismissing its retained form', async () => {
+  const cancel = vi.fn();
+  function Editor() {
+    const [open, setOpen] = useState(true);
+    const [popup, setPopup] = useState(false);
+    const [choice, setChoice] = useState('未选择');
+    return createElement(
+      Modal,
+      {
+        open,
+        title: '编辑记录',
+        footer: null,
+        onCancel: () => {
+          cancel();
+          setOpen(false);
+        },
+      },
+      createElement('input', { 'aria-label': '备注草稿', defaultValue: '保留草稿' }),
+      createElement(
+        'button',
+        {
+          'aria-controls': popup ? 'retained-control-popup' : undefined,
+          'aria-expanded': popup,
+          onClick: () => setPopup(true),
+        },
+        choice,
+      ),
+      popup &&
+        createPortal(
+          createElement(
+            'div',
+            { id: 'retained-control-popup' },
+            createElement(
+              'button',
+              {
+                onClick: () => {
+                  setChoice('已确认');
+                  setPopup(false);
+                },
+              },
+              '确认选择',
+            ),
+          ),
+          document.body,
+        ),
+    );
+  }
+  render(
+    createElement(MemoryRouter, null, createElement(AdminFeedbackProvider, null, createElement(Editor))),
+  );
+  fireEvent.click(await screen.findByRole('button', { name: '未选择' }));
+  const confirm = screen.getByRole('button', { name: '确认选择' });
+  fireEvent(confirm, new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
+  fireEvent.click(confirm);
+  await waitFor(() => expect(screen.queryByRole('button', { name: '确认选择' })).toBeNull());
+  expect(cancel).not.toHaveBeenCalled();
+  expect(screen.getByRole('dialog', { name: '编辑记录' })).toBeVisible();
+  expect(screen.getByRole('textbox', { name: '备注草稿' })).toHaveValue('保留草稿');
+  expect(screen.getByRole('button', { name: '已确认' })).toBeVisible();
+  fireEvent(document.body, new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
+  fireEvent.click(document.body);
+  await waitFor(() => expect(cancel).toHaveBeenCalledOnce());
 });
 
 function Bill() {
