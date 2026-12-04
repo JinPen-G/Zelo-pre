@@ -78,6 +78,7 @@ afterEach(() => {
 
 test('both standalone consumers receive the console style scope and the fine breadcrumb arrow', () => {
   const view = mount();
+  expect(document.documentElement).toHaveAttribute('data-preview-console');
   expect(view.container.querySelector('.preview-native-stage')).toHaveClass('preview-console-host');
   const breadcrumb = screen.getByRole('navigation', { name: 'Current location' });
   expect(breadcrumb).toHaveTextContent('FleetVehicles');
@@ -87,6 +88,18 @@ test('both standalone consumers receive the console style scope and the fine bre
   expect(breadcrumb.querySelector('[aria-current="page"]')).toHaveTextContent('Vehicles');
   expect(view.container.querySelector('.preview-context-location [data-slot="sidebar-trigger"]')).toBeNull();
   expect(view.container.querySelector('.preview-context-time time')).toBeInTheDocument();
+});
+
+test('console tokens remain for another mounted shell and never leak from embedded previews', () => {
+  const embedded = mount({ embedded: true });
+  expect(document.documentElement).not.toHaveAttribute('data-preview-console');
+  const first = mount();
+  const second = mount();
+  first.unmount();
+  expect(document.documentElement).toHaveAttribute('data-preview-console');
+  second.unmount();
+  expect(document.documentElement).not.toHaveAttribute('data-preview-console');
+  embedded.unmount();
 });
 
 test('a single workspace has no misleading dropdown', () => {

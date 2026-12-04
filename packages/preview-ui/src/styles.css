@@ -1,5 +1,4 @@
 @import '../upstream/rental-admin/packages/ui-primitives/vendor/registry/foundation.css';
-@import './animate-sidebar/animate-sidebar.css';
 @import '../upstream/rental-admin/apps/admin/src/components/animate-sidebar/sidebar-adapter.css';
 @import './side-panel-source.css';
 @import '../upstream/rental-admin/apps/admin/src/features/copilot/copilot.css';

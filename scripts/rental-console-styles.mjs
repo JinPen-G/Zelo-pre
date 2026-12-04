@@ -109,22 +109,24 @@ export function rentalConsoleStyles(styles, tokens) {
       `  --rental-shell-${name.replace(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`)}: ${value}px;`,
   );
   const scope = '.preview-console-host:not(.preview-screen-stage)';
-  const root = `:root:has(${scope})`;
+  const root = ':root[data-preview-console]';
   const navigation = ':is(.rental-sidebar-navigation, .rental-sidebar-colors [data-sidebar="content"])';
   const palette = postcss.parse(styles);
   palette.walkRules((rule) => {
     rule.selectors = rule.selectors.map((original) => {
       const selector = original
         .replaceAll('.app-frame-stage[data-tenant-console]', scope)
+        .replaceAll(`:has(${scope})`, '[data-preview-console]')
         .replaceAll('.rental-sidebar-navigation', navigation);
+      if (selector.includes('[data-preview-console]')) return selector;
       if (selector.includes(scope)) return selector;
       if (/^(?:html|:root)(?=[\s.:#[>+~]|$)/u.test(selector))
-        return selector.replace(/^(?:html|:root)/u, (prefix) => `${prefix}:has(${scope})`);
+        return selector.replace(/^(?:html|:root)/u, (prefix) => `${prefix}[data-preview-console]`);
       return `${root} ${selector}`;
     });
   });
   return `/* Generated from Rental OS console-source-manifest.json; preserve the fixed source. */
-:root:has(${scope}) {
+${root} {
 ${variables.join('\n')}
   --rental-layout-context-height: ${layout.contextHeight}px;
   --rental-layout-context-inline-start: ${layout.contextInlineStart};

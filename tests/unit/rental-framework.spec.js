@@ -51,11 +51,7 @@ test('console adaptation retains fixed geometry and scopes neutral colors away f
       paletteRules.push(rule.selector);
   });
   expect(paletteRules).toHaveLength(2);
-  expect(
-    paletteRules.every((selector) =>
-      selector.includes(':has(.preview-console-host:not(.preview-screen-stage))'),
-    ),
-  ).toBe(true);
+  expect(paletteRules.every((selector) => selector.includes('[data-preview-console]'))).toBe(true);
   expect(css).toContain('--rental-shell-panel-inset: 8px;');
   expect(css).toContain('--rental-shell-sidebar-width: 248px;');
   expect(css).toContain('--rental-shell-sidebar-collapsed-width: 56px;');
@@ -63,12 +59,16 @@ test('console adaptation retains fixed geometry and scopes neutral colors away f
   expect(css).toContain('--rental-layout-context-height: 52px;');
   expect(css).toContain('--rental-typography-body-line-height: 20px;');
   expect(css).not.toContain('.app-frame-stage');
+  expect(css).not.toContain(':has(.preview-console-host');
   expect(css).toContain('white-space: nowrap');
   expect(css).toContain('width: 6px');
   expect(css).toContain('.preview-context-time');
   expect(css).not.toContain('position: fixed');
   parsed.walkRules((rule) => {
-    expect(rule.selector).toContain('.preview-console-host:not(.preview-screen-stage)');
+    expect(
+      rule.selector.includes('[data-preview-console]') ||
+        rule.selector.includes('.preview-console-host:not(.preview-screen-stage)'),
+    ).toBe(true);
   });
 });
 

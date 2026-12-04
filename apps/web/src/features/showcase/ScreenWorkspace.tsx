@@ -77,7 +77,9 @@ export function ScreenWorkspace({
                 </Button>
               </p>
             )}
-            <div className="showcase-screen-content">{children}</div>
+            <div className="showcase-screen-content" data-admin-content>
+              {children}
+            </div>
           </FrameworkShell>
         </ScreenPortalProvider>
       </div>

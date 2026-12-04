@@ -89,6 +89,7 @@ it('opens a business dialog outside the screen and returns focus to its trigger'
     </QueryClientProvider>,
   );
   const trigger = screen.getByRole('button', { name: 'Open business dialog' });
+  expect(trigger.closest('[data-admin-content]')).toHaveClass('showcase-screen-content');
   trigger.focus();
   fireEvent.click(trigger);
   const dialog = await screen.findByRole('dialog', { name: 'Business dialog' });

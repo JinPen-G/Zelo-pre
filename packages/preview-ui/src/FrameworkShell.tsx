@@ -1,6 +1,14 @@
 /** Rental OS sidebar composition, with Preview-owned navigation and account ports.
  * Primitives, menu geometry and motion come from the fixed source snapshot. */
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { Highlight, HighlightItem } from '@animate-ui/react/primitives/effects/highlight';
 import { toCssTiming, useTempoTransition } from '@animate-ui/react/utils/motion';
 import { motion } from 'motion/react';
@@ -916,6 +924,20 @@ function WorkspaceClock({ locale }: { locale: string }) {
 
 export function FrameworkShell(props: FrameworkShellProps) {
   const { dark, reducedMotion } = useUiEnvironment();
+  useLayoutEffect(() => {
+    if (props.embedded) return;
+    const root = document.documentElement;
+    consoleScopes.set(root, (consoleScopes.get(root) ?? 0) + 1);
+    root.setAttribute('data-preview-console', '');
+    return () => {
+      const remaining = (consoleScopes.get(root) ?? 1) - 1;
+      if (remaining) consoleScopes.set(root, remaining);
+      else {
+        consoleScopes.delete(root);
+        root.removeAttribute('data-preview-console');
+      }
+    };
+  }, [props.embedded]);
   const sidebarMotion = toCssTiming(useTempoTransition(CONSOLE_SIDEBAR_MOTION.layout));
   const labelMotion = toCssTiming(useTempoTransition(CONSOLE_SIDEBAR_MOTION.label));
   const style = {
@@ -951,3 +973,7 @@ export function FrameworkShell(props: FrameworkShellProps) {
     </TooltipProvider>
   );
 }
+
+// Console tokens also reach portaled menus. Track mounted shells once, instead
+// of making every business DOM change re-evaluate a document-wide :has rule.
+const consoleScopes = new WeakMap<HTMLElement, number>();

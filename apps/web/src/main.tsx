@@ -3,8 +3,9 @@ import { installBrowserCompatibility } from './browser-compatibility';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 
-// The native shell uses its fixed Rental OS styles. Legacy resets and link
-// rules stay with the retained legacy pages instead of recoloring this frame.
+// Keep the sidebar as its own CSS entry so its build adapter can bound resets
+// and utilities before Vite combines them with the application styles.
+import '../../../packages/preview-ui/src/animate-sidebar/animate-sidebar.css';
 import '../../../packages/preview-ui/src/styles.css';
 import './features/shell/preview-app.css';
 import './features/platform/platform.css';
