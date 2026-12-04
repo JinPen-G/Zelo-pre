@@ -3,6 +3,10 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+.preview-context-utilities .preview-rest-toolbar-entry {
+  width: var(--control-height-md);
+  padding-inline: 0;
+}
 .preview-showcase .preview-rest-site-entry {
   width: 36px;
   height: 36px;

@@ -137,9 +137,9 @@ export function DemoWorkspace() {
             user ? () => void logout().catch((error: Error) => setLogoutError(error.message)) : undefined
           }
           onPasswordChange={user ? () => setPasswordOpen(true) : undefined}
+          inlineHeader={{ utilities: <RestEntry surface="toolbar" /> }}
           contextControls={
             <>
-              <RestEntry />
               <CollaborationControls />
               <Button
                 icon={<ArrowLeft size={15} />}

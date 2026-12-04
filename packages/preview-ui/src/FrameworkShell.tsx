@@ -106,6 +106,7 @@ export interface FrameworkShellProps {
   onLogout?: () => void;
   onPasswordChange?: () => void;
   contextControls?: ReactNode;
+  inlineHeader?: { utilities?: ReactNode };
   documentAvailable: boolean;
   documentUnavailableReason?: string;
   documentOpen: boolean;
@@ -683,6 +684,30 @@ function ShellContents(props: FrameworkShellProps) {
       </SidebarMenuItem>
     </SidebarMenu>
   );
+  const inlineHeader = props.embedded ? undefined : props.inlineHeader;
+  const headerActions = (
+    <div className="preview-context-actions">
+      {props.contextControls}
+      {props.showDocumentControl !== false && (
+        <button
+          type="button"
+          className="preview-document-trigger"
+          disabled={!props.documentAvailable}
+          title={
+            !props.documentAvailable
+              ? (props.documentUnavailableReason ?? '本页尚未关联文档')
+              : undefined
+          }
+          aria-controls="preview-page-document"
+          aria-expanded={props.documentOpen}
+          onClick={props.onDocumentToggle}
+        >
+          <FileText size={15} />
+          {props.labels.pageDocument}
+        </button>
+      )}
+    </div>
+  );
   return (
     <>
       <Sidebar
@@ -797,8 +822,11 @@ function ShellContents(props: FrameworkShellProps) {
           onClick={() => setMobileNavigationOpen(false)}
         />
       )}
-      <SidebarInset className="app-workspace min-h-0">
-        <header className="rental-sidebar-colors native-workspace-context preview-context-header">
+      <SidebarInset className="app-workspace min-h-0" data-inline-header={inlineHeader ? '' : undefined}>
+        <header
+          className="rental-sidebar-colors native-workspace-context preview-context-header"
+          data-layout={inlineHeader ? 'inline' : undefined}
+        >
           <div className="preview-context-location">
             {props.embedded
               ? !embeddedSidebarOpen && (
@@ -832,31 +860,25 @@ function ShellContents(props: FrameworkShellProps) {
               </span>
             </nav>
           </div>
-          <div className="preview-context-actions">
-            {props.contextControls}
-            {props.showDocumentControl !== false && (
-              <button
-                type="button"
-                className="preview-document-trigger"
-                disabled={!props.documentAvailable}
-                title={
-                  !props.documentAvailable
-                    ? (props.documentUnavailableReason ?? '本页尚未关联文档')
-                    : undefined
-                }
-                aria-controls="preview-page-document"
-                aria-expanded={props.documentOpen}
-                onClick={props.onDocumentToggle}
-              >
-                <FileText size={15} />
-                {props.labels.pageDocument}
-              </button>
-            )}
-          </div>
-          {!props.embedded && (
-            <div className="preview-context-time">
-              <WorkspaceClock locale={props.locale} />
+          {inlineHeader ? (
+            <div className="preview-context-commands">
+              <div className="preview-context-time">
+                <WorkspaceClock locale={props.locale} />
+              </div>
+              {inlineHeader.utilities && (
+                <div className="preview-context-utilities">{inlineHeader.utilities}</div>
+              )}
+              {headerActions}
             </div>
+          ) : (
+            <>
+              {headerActions}
+              {!props.embedded && (
+                <div className="preview-context-time">
+                  <WorkspaceClock locale={props.locale} />
+                </div>
+              )}
+            </>
           )}
         </header>
         {props.children}

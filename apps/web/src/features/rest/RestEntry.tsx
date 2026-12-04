@@ -6,17 +6,20 @@ import { formatRestTime, REST_MINUTES } from './rest-session';
 import { useRestText } from './rest-locale';
 import './rest-player.css';
 
-function Entry({ surface }: { surface?: 'site' }) {
+type RestEntrySurface = 'site' | 'toolbar';
+
+function Entry({ surface }: { surface?: RestEntrySurface }) {
   const { player, snapshot, entry } = useRest();
   const text = useRestText();
   const [open, setOpen] = useState(false);
   const starting = useRef(false);
+  const className = `preview-rest-entry${surface ? ` preview-rest-${surface}-entry` : ''}`;
   if (snapshot.phase !== 'idle')
     return (
       <Button
         ref={entry}
         type="text"
-        className={`preview-rest-entry${surface === 'site' ? ' preview-rest-site-entry' : ''}`}
+        className={className}
         icon={<Coffee size={17} aria-hidden="true" />}
         aria-label={text('expand')}
         title={`${text('expand')} · ${snapshot.phase === 'finished' ? text('finished') : formatRestTime(snapshot.remaining)}`}
@@ -24,7 +27,7 @@ function Entry({ surface }: { surface?: 'site' }) {
         onClick={player.expand}
         data-sound-silent
       >
-        {surface !== 'site' && (
+        {!surface && (
           <span>{snapshot.phase === 'finished' ? text('finished') : formatRestTime(snapshot.remaining)}</span>
         )}
       </Button>
@@ -41,13 +44,13 @@ function Entry({ surface }: { surface?: 'site' }) {
         <Button
           ref={entry}
           type="text"
-          className={`preview-rest-entry${surface === 'site' ? ' preview-rest-site-entry' : ''}`}
+          className={className}
           icon={<Coffee size={17} aria-hidden="true" />}
           aria-label={text('choose')}
           title={text('choose')}
           data-sound-silent
         >
-          {surface !== 'site' && <span className="preview-rest-entry-label">{text('rest')}</span>}
+          {!surface && <span className="preview-rest-entry-label">{text('rest')}</span>}
         </Button>
       </PopoverTrigger>
       <PopoverContent
@@ -83,7 +86,7 @@ function Entry({ surface }: { surface?: 'site' }) {
   );
 }
 
-export function RestEntry({ surface }: { surface?: 'site' }) {
+export function RestEntry({ surface }: { surface?: RestEntrySurface }) {
   const context = useContext(RestContext);
   return context ? <Entry surface={surface} /> : null;
 }

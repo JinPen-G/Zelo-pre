@@ -218,28 +218,31 @@
   max-width: 100%;
 }
 @media (max-width: 640px) {
-  .preview-context-header:has(.native-collaboration-controls) {
+  .preview-context-header:where(:not([data-layout='inline'])):has(.native-collaboration-controls) {
     height: auto;
     min-height: 48px;
     align-items: flex-start;
   }
-  .preview-context-header:has(.native-collaboration-controls) .preview-context-location {
+  .preview-context-header:where(:not([data-layout='inline'])):has(.native-collaboration-controls)
+    .preview-context-location {
     flex: 0 0 40px;
     padding: 8px;
   }
-  .preview-context-header:has(.native-collaboration-controls)
+  .preview-context-header:where(:not([data-layout='inline'])):has(.native-collaboration-controls)
     .preview-context-location
     :is(.preview-breadcrumb, [data-slot='separator']) {
     display: none;
   }
-  .preview-context-header:has(.native-collaboration-controls) .preview-context-actions {
+  .preview-context-header:where(:not([data-layout='inline'])):has(.native-collaboration-controls)
+    .preview-context-actions {
     flex: 1;
     min-width: 0;
     flex-wrap: wrap;
     padding: 8px;
     gap: 8px;
   }
-  .preview-context-header:has(.native-collaboration-controls) .workspace-clock {
+  .preview-context-header:where(:not([data-layout='inline'])):has(.native-collaboration-controls)
+    .workspace-clock {
     display: none;
   }
   .native-collaboration-controls {
